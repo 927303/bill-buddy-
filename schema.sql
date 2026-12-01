@@ -1,0 +1,30 @@
+create table if not exists profiles(id uuid primary key references auth.users on delete cascade,name text,email text unique,lang text default 'en',theme text default 'emerald',trial_ends_at timestamptz default now()+interval '7 days',premium_until timestamptz,suspended boolean default false,created_at timestamptz default now());
+create table if not exists bills(id uuid primary key default gen_random_uuid(),user_id uuid not null default auth.uid() references auth.users on delete cascade,name text not null check(length(name) between 1 and 80),amount numeric not null check(amount>0),due_date date not null,repeat text not null default 'monthly' check(repeat in('once','weekly','monthly','quarterly','yearly')),remind_days int not null default 3 check(remind_days between 0 and 30),created_at timestamptz default now());
+create table if not exists udhar(id uuid primary key default gen_random_uuid(),user_id uuid not null default auth.uid() references auth.users on delete cascade,kind text not null check(kind in('lent','borrowed')),person text not null check(length(person)<=80),amount numeric not null check(amount>0),paid numeric not null default 0 check(paid>=0),return_date date,created_at timestamptz default now());
+create table if not exists expenses(id uuid primary key default gen_random_uuid(),user_id uuid not null default auth.uid() references auth.users on delete cascade,name text not null check(length(name)<=80),amount numeric not null check(amount>0),spent_on date not null default current_date,category text not null default 'Other' check(category in('Food','Transport','Shopping','Bills','Health','Other')),note text,created_at timestamptz default now());
+create table if not exists payment_requests(id uuid primary key default gen_random_uuid(),user_id uuid not null default auth.uid() references auth.users on delete cascade,months int not null,amount numeric not null,utr text not null unique check(utr~'^[A-Za-z0-9]{8,30}$'),status text not null default 'pending' check(status in('pending','approved','rejected')),created_at timestamptz default now());
+create or replace function is_active() returns boolean language sql security definer stable set search_path=public as $$select exists(select 1 from profiles where id=auth.uid() and not suspended and greatest(trial_ends_at,coalesce(premium_until,'-infinity'))>now())$$;
+create or replace function handle_new_user() returns trigger language plpgsql security definer set search_path=public as $$begin insert into profiles(id,name,email) values(new.id,coalesce(new.raw_user_meta_data->>'name',''),lower(new.email)) on conflict do nothing;return new;end$$;
+drop trigger if exists on_auth_user on auth.users;
+create trigger on_auth_user after insert on auth.users for each row execute function handle_new_user();
+create or replace function create_payment_request(p_months int,p_utr text) returns void language plpgsql security definer set search_path=public as $$declare a numeric;begin
+a:=case p_months when 1 then 50 when 6 then 100 when 12 then 180 else null end;
+if a is null then raise exception 'Invalid plan';end if;
+if (select count(*) from payment_requests where user_id=auth.uid() and status='pending')>=3 then raise exception 'Too many pending requests';end if;
+insert into payment_requests(user_id,months,amount,utr) values(auth.uid(),p_months,a,p_utr);end$$;
+do $$declare t text;begin foreach t in array array['profiles','bills','udhar','expenses','payment_requests'] loop execute format('alter table %I enable row level security',t);end loop;end$$;
+drop policy if exists p_sel on profiles;create policy p_sel on profiles for select to authenticated using(id=auth.uid());
+drop policy if exists p_upd on profiles;create policy p_upd on profiles for update to authenticated using(id=auth.uid()) with check(id=auth.uid());
+drop policy if exists pr_sel on payment_requests;create policy pr_sel on payment_requests for select to authenticated using(user_id=auth.uid());
+do $$declare t text;begin foreach t in array array['bills','udhar','expenses'] loop
+execute format('drop policy if exists %1$s_sel on %1$s',t);execute format('drop policy if exists %1$s_ins on %1$s',t);execute format('drop policy if exists %1$s_upd on %1$s',t);execute format('drop policy if exists %1$s_del on %1$s',t);
+execute format('create policy %1$s_sel on %1$s for select to authenticated using(user_id=auth.uid())',t);
+execute format('create policy %1$s_ins on %1$s for insert to authenticated with check(user_id=auth.uid() and is_active())',t);
+execute format('create policy %1$s_upd on %1$s for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid() and is_active())',t);
+execute format('create policy %1$s_del on %1$s for delete to authenticated using(user_id=auth.uid())',t);end loop;end$$;
+revoke all on all tables in schema public from anon,authenticated;
+grant select on profiles,payment_requests to authenticated;
+grant update(name,lang,theme) on profiles to authenticated;
+grant select,insert,update,delete on bills,udhar,expenses to authenticated;
+grant execute on function create_payment_request(int,text) to authenticated;
+notify pgrst,'reload schema';
