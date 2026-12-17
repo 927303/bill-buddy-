@@ -67,19 +67,18 @@
       if (tk.length !== 6) return toast('Enter the 6-digit code');
       window.__bbVerifying = 1;
       var vb = $('#vbtn'); if (vb) vb.disabled = true;
-      var ok = false, last = null, types = ['email', 'signup', 'magiclink'];
+      var result = null;
       try {
-        for (var i = 0; i < types.length && !ok; i++) {
-          var r = await sb.auth.verifyOtp({ email: otpEmail, token: tk, type: types[i] });
-          if (!r.error) ok = true; else last = r.error;
-        }
-      } catch (x) { last = x; }
+        result = await sb.auth.verifyOtp({ email: otpEmail, token: tk, type: 'email' });
+      } catch (x) {
+        result = { error: x };
+      }
       window.__bbVerifying = 0;
       if (vb) vb.disabled = false;
-      if (!ok) {
+      if (result && result.error) {
         if (++fails >= 5) { lockUntil = Date.now() + 3e5; fails = 0; return toast('Locked for 5 minutes'); }
         o.value = '';
-        return toast('Code problem: ' + info(last));
+        return toast('Code problem: ' + info(result.error));
       }
       clearState();
       boot();
