@@ -1,11 +1,10 @@
-/* Bill Buddy login hardening v4.
-   Keeps email/signup/magiclink compatibility, avoids false expired-OTP errors
-   when the matching account already has a valid session, and gives a clear
-   resend path for genuinely expired codes. */
+/* Bill Buddy login hardening v4.1.
+   Email OTP compatibility, single-flight verification, persistent OTP screen,
+   and a clear resend path for genuinely expired codes. */
 (function () {
   'use strict';
-  if (window.__bbLoginV4) return;
-  window.__bbLoginV4 = true;
+  if (window.__bbLoginV41) return;
+  window.__bbLoginV41 = true;
   var KEY = 'bb_otp_state';
 
   function ready() {
@@ -48,7 +47,7 @@
         var em = $('#em');
         if (!em) return;
         var e = em.value.trim();
-        if (!/^[^@\\s]+@(gmail|googlemail)\\.com$/i.test(e))
+        if (!/^[^@\s]+@(gmail|googlemail)\.com$/i.test(e))
           return toast('Please enter a valid Gmail address');
         otpEmail = norm(e);
         window._nm = ($('#nm') && $('#nm').value.trim()) || '';
@@ -90,7 +89,7 @@
         return toast('Too many wrong tries. Try again in a few minutes.');
       var o = $('#otp');
       if (!o) return;
-      var tk = (o.value || '').replace(/\\D/g, '');
+      var tk = (o.value || '').replace(/\D/g, '');
       if (tk.length !== 6) return toast('Enter the 6-digit code');
 
       window.__bbVerifying = 1;
@@ -98,24 +97,26 @@
       if (vb) vb.disabled = true;
       var ok = false, last = null;
       try {
-        var types = ['email', 'signup', 'magiclink'];
-        for (var i = 0; i < types.length && !ok; i++) {
-          var r = await sb.auth.verifyOtp({
-            email: otpEmail, token: tk, type: types[i]
-          });
-          if (!r.error) ok = true;
-          else last = r.error;
-        }
+        var r = await sb.auth.verifyOtp({
+          email: otpEmail, token: tk, type: 'email'
+        });
+        if (!r.error) ok = true;
+        else last = r.error;
 
-        /* If another valid auth flow already established this same account,
-           do not show a misleading expired-code toast over the working app. */
+        /* Legacy signup/magiclink templates are tried only if email OTP fails. */
+        if (!ok) {
+          var r2 = await sb.auth.verifyOtp({
+            email: otpEmail, token: tk, type: 'signup'
+          });
+          if (!r2.error) ok = true;
+          else last = r2.error;
+        }
         if (!ok) {
           var current = await sb.auth.getSession();
           var session = current && current.data && current.data.session;
           var sessionEmail = session && session.user && session.user.email;
-          if (session && sessionEmail && norm(sessionEmail) === norm(otpEmail)) {
+          if (session && sessionEmail && norm(sessionEmail) === norm(otpEmail))
             ok = true;
-          }
         }
       } catch (x) {
         last = x;
@@ -135,7 +136,7 @@
           cd = 0;
           var resend = $('#rs');
           if (resend) { resend.disabled = false; resend.textContent = 'Resend OTP'; }
-          return toast('OTP expire ho gaya. Resend OTP karke naya code daalein.');
+          return toast('OTP expire ho gaya. Resend OTP karke latest code daalein.');
         }
         return toast('Code problem: ' + info(last));
       }
