@@ -57,8 +57,8 @@ nav a{transition:all .2s}nav a.on{box-shadow:0 4px 12px #0004;transform:translat
 </style></head><body>
 <div id="toast"></div><div id="sheet" onclick="if(event.target==this)closeSheet()"><div id="sheetc"></div></div><div id="root"><div class="spin"></div></div>
 <script>
-function bbFail(m){var r=document.getElementById('root');if(r&&r.querySelector('.spin'))r.innerHTML='<div style="max-width:520px;margin:40px auto;padding:20px;color:#fff;font:15px system-ui"><h3>Bill Buddy could not start</h3><p>'+m+'</p><p style="opacity:.7">Send a screenshot of this message to support.</p></div>'}
-addEventListener('error',function(e){var t=e.target;if(t&&(t.src||t.href)&&t!==window)bbFail('This file did not load: <b>'+(t.src||t.href).split('/').pop()+'</b>');else bbFail('Error: '+(e.message||'unknown'))},true);
+function bbOffline(){var r=document.getElementById('root');if(r)r.innerHTML='<div style="max-width:520px;margin:40px auto;padding:24px;color:#fff;font:15px system-ui;text-align:center"><h2>Bill Buddy is offline</h2><p>Your saved data is safe. Reconnect to the internet to sign in and sync your latest bills, expenses and payments.</p><button onclick="location.reload()" style="margin-top:12px">Try again</button></div>'}function bbFail(m){if(!navigator.onLine){bbOffline();return}var r=document.getElementById('root');if(r&&r.querySelector('.spin'))r.innerHTML='<div style="max-width:520px;margin:40px auto;padding:20px;color:#fff;font:15px system-ui"><h3>Bill Buddy could not start</h3><p>'+m+'</p><p style="opacity:.7">Send a screenshot of this message to support.</p></div>'}
+addEventListener('offline',bbOffline);if(!navigator.onLine)bbOffline();addEventListener('online',function(){location.reload()});addEventListener('error',function(e){var t=e.target;if(t&&(t.src||t.href)&&t!==window)bbFail('This file did not load: <b>'+(t.src||t.href).split('/').pop()+'</b>');else bbFail('Error: '+(e.message||'unknown'))},true);
 setTimeout(function(){bbFail('Taking too long. Check internet, config.js (URL and key) and that setup.sql was run.')},15000);
 </script>
 <script src="config.js"></script>
