@@ -1,6 +1,5 @@
-/* Bill Buddy service worker.
- * Cache only the app shell and same-origin static assets.
- * Never cache Supabase/API responses, auth tokens, config.js, or version.json.
+/* Bill Buddy service worker: cache the app shell and same-origin static assets only.
+ * Supabase/API responses, auth, config.js and version.json are never cached.
  */
 const CACHE_NAME = 'bill-buddy-shell-v1';
 const SHELL = ['/', '/index.html', '/manifest.json'];
@@ -40,7 +39,7 @@ self.addEventListener('fetch', event => {
         return response;
       } catch (_) {
         const cached = await caches.match('/index.html');
-        return cached || new Response('Bill Buddy is offline. Please reconnect and try again.', {
+        return cached || new Response('Bill Buddy is offline. Reconnect and try again.', {
           status: 503,
           headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
@@ -52,14 +51,12 @@ self.addEventListener('fetch', event => {
   if (/\.(?:css|js|png|jpe?g|webp|svg|woff2?)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
-      if (cached) return cached;
       try {
         const response = await fetch(request);
         if (response && response.ok) await cache.put(request, response.clone());
         return response;
       } catch (_) {
-        return cached || Response.error();
+        return (await cache.match(request)) || Response.error();
       }
     })());
   }
