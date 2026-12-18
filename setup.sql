@@ -1,3 +1,16 @@
+-- SAFETY GATE: legacy bootstrap script for an EMPTY Bill Buddy project only.
+-- The live project already has reviewed migrations. Do NOT rerun this on an existing database.
+DO $$
+BEGIN
+  IF to_regclass('public.profiles') IS NOT NULL
+     OR to_regclass('public.bills') IS NOT NULL
+     OR to_regclass('public.payment_requests') IS NOT NULL
+     OR to_regclass('public.plans') IS NOT NULL THEN
+    RAISE EXCEPTION 'Blocked: setup.sql is a legacy bootstrap and must not be rerun on an existing Bill Buddy database. Use reviewed migrations only.';
+  END IF;
+END;
+$$;
+
 -- Bill Buddy V6 setup. Safe to run more than once.
 create table if not exists profiles(id uuid primary key references auth.users on delete cascade,name text,email text,email_norm text unique,language text default 'en',theme text default 'default',trial_ends_at timestamptz default now()+interval '7 days',premium_until timestamptz,suspended boolean default false,referral_code text unique,referred_by uuid,created_at timestamptz default now());
 create table if not exists plans(id text primary key,name text,months int,price int,sort int);
