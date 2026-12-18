@@ -73,7 +73,7 @@
         }
         cd = 60;
         saveState();
-        if (!rs) loginView('otp');
+        if (!rs) { loginView('otp'); tick(); }
         else { toast('New code sent'); tick(); }
       } catch (x) {
         if (btn) btn.disabled = false;
@@ -164,6 +164,7 @@
             otpEmail = s.e;
             cd = Math.max(0, Math.ceil((s.until - Date.now()) / 1000));
             loginView('otp');
+            tick();
           }
         } catch (e) {}
         return;
