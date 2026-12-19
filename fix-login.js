@@ -111,13 +111,8 @@
           if (!r2.error) ok = true;
           else last = r2.error;
         }
-        if (!ok) {
-          var current = await sb.auth.getSession();
-          var session = current && current.data && current.data.session;
-          var sessionEmail = session && session.user && session.user.email;
-          if (session && sessionEmail && norm(sessionEmail) === norm(otpEmail))
-            ok = true;
-        }
+        /* A failed OTP must never be overridden by an existing session.
+           Only a successful verifyOtp response may authorize this login. */
       } catch (x) {
         last = x;
       } finally {
