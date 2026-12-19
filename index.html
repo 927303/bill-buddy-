@@ -54,6 +54,18 @@ nav a{transition:all .2s}nav a.on{box-shadow:0 4px 12px #0004;transform:translat
 .upid{background:#ffffff18;border-radius:12px;padding:8px 10px;margin:8px 0}.pay button:disabled{opacity:.4}
 #login .brand{background:linear-gradient(160deg,#0b3524,#1f6f4a,#0b3524);background-size:200% 200%;animation:gm 8s ease infinite}@keyframes gm{50%{background-position:100% 100%}}
 #login .brand img{box-shadow:0 0 0 4px #f5c15a66,0 10px 30px #0006}
+
+/* Founder demo: refined 3D surfaces without changing the visual identity */
+.card,.qa div,.plan,.hero,.prem,.pay{transform-style:preserve-3d;box-shadow:0 10px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.card:hover,.qa div:hover,.plan:hover{transform:perspective(900px) translateY(-3px) rotateX(1deg);box-shadow:0 16px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.16)}
+button,.btn{box-shadow:0 5px 0 color-mix(in srgb,var(--bt) 58%,#000),0 9px 18px rgba(0,0,0,.2);transform:translateY(0);transition:transform .14s ease,box-shadow .14s ease}
+button:active,.btn:active{transform:translateY(3px) scale(.985);box-shadow:0 2px 0 color-mix(in srgb,var(--bt) 58%,#000),0 4px 9px rgba(0,0,0,.18)}
+.report-hero{background:linear-gradient(145deg,#164d35,#0b3524 68%,#173e2d);border:1px solid #f5c15a88;border-radius:22px;padding:18px;box-shadow:0 16px 32px #0005,inset 0 1px 0 #ffffff25}
+.report-form{background:var(--card);border:1px solid #ffffff25;border-radius:20px;padding:16px;box-shadow:0 12px 28px #0004}
+.report-form textarea{width:100%;min-height:125px;padding:12px;border-radius:12px;border:1px solid #8a8;background:#fffffff0;color:#111;font:inherit;resize:vertical;margin:4px 0 12px}
+.report-form small{display:block;opacity:.75;margin:-5px 0 10px}
+.report-note{font-size:12px;opacity:.78;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.card,.qa div,.plan,button{transition:none!important}}
 </style></head><body>
 <div id="toast"></div><div id="sheet" onclick="if(event.target==this)closeSheet()"><div id="sheetc"></div></div><div id="root"><div class="spin"></div></div>
 <script>
@@ -70,7 +82,7 @@ const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}
 const keep=localStorage.getItem('bb_keep')==='1';
 const store=keep?localStorage:sessionStorage;
 const sb=supabase.createClient(BB.SUPABASE_URL,BB.SUPABASE_KEY,{auth:{storage:store,persistSession:true,autoRefreshToken:true}});
-const T={en:{home:'Home',bills:'Bills',udhar:'Udhar',exp:'Expenses',prem:'Premium',refer:'Refer',dl:'Download',set:'Settings',admin:'Admin',welcome:'Welcome to Bill Buddy'},hi:{home:'होम',bills:'बिल',udhar:'उधार',exp:'खर्चे',prem:'प्रीमियम',refer:'रेफर',dl:'डाउनलोड',set:'सेटिंग्स',admin:'एडमिन',welcome:'Bill Buddy में आपका स्वागत है'},hing:{home:'Home',bills:'Bills',udhar:'Udhar',exp:'Kharche',prem:'Premium',refer:'Refer',dl:'Download',set:'Settings',admin:'Admin',welcome:'Bill Buddy mein swagat hai'}};
+const T={en:{home:'Home',bills:'Bills',udhar:'Udhar',exp:'Expenses',prem:'Premium',refer:'Refer',dl:'Download',set:'Settings',admin:'Admin',report:'Report',reportTitle:'Report a Problem',reportSub:'Tell us what went wrong. We will review your report.',category:'Category',subject:'Subject',details:'Describe the problem',contact:'Your contact email (optional)',sendReport:'Continue to Gmail',reportHint:'Your Gmail compose window will open with the report filled in. Review it and press Send.',welcome:'Welcome to Bill Buddy'},hi:{home:'होम',bills:'बिल',udhar:'उधार',exp:'खर्चे',prem:'प्रीमियम',refer:'रेफर',dl:'डाउनलोड',set:'सेटिंग्स',admin:'एडमिन',report:'रिपोर्ट',reportTitle:'समस्या की रिपोर्ट करें',reportSub:'हमें बताएं कि क्या समस्या हुई। हम आपकी रिपोर्ट देखेंगे।',category:'श्रेणी',subject:'विषय',details:'समस्या का विवरण',contact:'आपका ईमेल (वैकल्पिक)',sendReport:'Gmail खोलें',reportHint:'आपकी रिपोर्ट के साथ Gmail खुलेगा। जाँचकर Send दबाएँ।',welcome:'Bill Buddy में आपका स्वागत है'},hing:{home:'Home',bills:'Bills',udhar:'Udhar',exp:'Kharche',prem:'Premium',refer:'Refer',dl:'Download',set:'Settings',admin:'Admin',report:'Report',reportTitle:'Problem Report Karein',reportSub:'Humein batayein kya problem hui. Hum report review karenge.',category:'Category',subject:'Subject',details:'Problem ka detail likhein',contact:'Aapka email (optional)',sendReport:'Gmail kholein',reportHint:'Report details ke saath Gmail khulega. Check karke Send dabayein.',welcome:'Bill Buddy mein swagat hai'}};
 let lang=localStorage.getItem('bb_lang')||'en';const t=k=>(T[lang]||T.en)[k]||T.en[k]||k;
 const PRIV="Your privacy matters to us. Bill Buddy only asks for the information needed to manage your reminders. Your personal reminder and financial records remain private and are never publicly visible. We do not ask for your bank passwords, UPI PIN or OTP.";
 let me=null,admin=false,tab='home',D={bp:[],bills:[],udhar:[],up:[],exp:[],plans:[],pr:[],refs:[],upi:BB.UPI_ID},installEv=null;
@@ -134,12 +146,12 @@ async function load(){
  const er=[b,u,up,e,p,pr,rf,s,bp].find(x=>x&&x.error);if(er)toast('Database: '+er.error.message);D.bills=b.data||[];D.udhar=u.data||[];D.up=up.data||[];D.exp=e.data||[];D.plans=(p.data&&p.data.length)?p.data:[{id:'m1',name:'1 Month',months:1,price:50,sort:1},{id:'m6',name:'6 Months',months:6,price:100,sort:2},{id:'m12',name:'12 Months',months:12,price:180,sort:3}];D.pr=pr.data||[];D.refs=rf.data||[];D.upi=s.data?.[0]?.value||BB.UPI_ID;D.bp=bp.data||[];
 }
 /* ---------- SHELL ---------- */
-const TABS=[['home','🏠','home'],['bills','🧾','bills'],['udhar','🤝','udhar'],['exp','💸','exp'],['prem','⭐','prem'],['refer','🎁','refer'],['dl','📲','dl'],['set','⚙️','set']];
+const TABS=[['home','🏠','home'],['bills','🧾','bills'],['udhar','🤝','udhar'],['exp','💸','exp'],['prem','⭐','prem'],['refer','🎁','refer'],['dl','📲','dl'],['set','⚙️','set'],['report','🛟','report']];
 function render(){
  applyTheme();const tabs=admin?[...TABS,['admin','🛡️','admin']]:TABS;
  $('#root').innerHTML=`<header class="row sp"><div class="row"><img src="logo.png" alt=""><b>Bill Buddy</b><span class="muted">${V}</span></div><a class="muted" style="cursor:pointer" onclick="account()"><span style="display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--bt);color:var(--bt-tx);align-items:center;justify-content:center;font-weight:700;margin-right:6px">${esc((me.name||'U')[0]).toUpperCase()}</span>${esc(me.name.split(' ')[0])}</a></header><div id="app"><div id="view"></div></div><nav>${tabs.map(([k,i,l])=>`<a data-t="${k}" class="${tab===k?'on':''}"><b>${i}</b>${t(l)}</a>`).join('')}</nav>`;
  document.querySelector('nav').onclick=e=>{const a=e.target.closest('a');if(a){tab=a.dataset.t;render()}};
- const v=$('#view');({home,bills,udhar,exp,prem,refer,dl,set,admin:adminView})[tab](v);
+ const v=$('#view');({home,bills,udhar,exp,prem,refer,dl,set,report,admin:adminView})[tab](v);
 }
 function lock(){if(active())return false;toast('Your free trial has ended. Choose a plan to continue.');tab='prem';render();return true}
 /* ---------- helpers ---------- */
@@ -238,6 +250,30 @@ function refer(v){const link=`${location.origin}/?ref=${me.referral_code}`;const
  v.innerHTML=`<h2>🎁 Refer &amp; Earn</h2><div class="card"><p>Refer Bill Buddy to your friends. When someone signs up using your referral link and adds their first bill, both of you get 1 month of Premium subscription free.</p><div class="card" style="word-break:break-all"><b>${me.referral_code}</b><br><span class="muted">${esc(link)}</span></div><div class="row"><button class="full" id="cl">Copy link</button><button class="full" onclick="open('https://wa.me/?text='+encodeURIComponent('Try Bill Buddy – never miss a payment again! '+'${link}'))">WhatsApp</button></div></div>
  <div class="grid"><div class="card">Friends joined<div class="big">${mine.length}</div></div><div class="card">Rewards earned<div class="big">${rw}</div></div><div class="card">Waiting for first bill<div class="big">${mine.filter(r=>r.status==='pending').length}</div></div></div>${mine.map((r,i)=>`<div class="card row sp">Friend ${i+1} · ${new Date(r.joined_at).toLocaleDateString()}<span class="tag ${r.status==='rewarded'?'ok':''}">${r.status}</span></div>`).join('')}`;
  $('#cl').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('Copied!')}catch(e){toast(link)}}}
+/* ---------- REPORT CENTER ---------- */
+function report(v){
+ const categories=[['login','Login / Account'],['bills','Bills & Reminders'],['expenses','Expenses'],['udhar','Udhar'],['referral','Referral'],['premium','Premium / Subscription'],['payment','Payment / UTR'],['technical','Website Technical Issue'],['other','Other']];
+ v.innerHTML=`<div class="report-hero"><div style="font-size:30px">🛟</div><h2 style="margin:6px 0">${t('reportTitle')}</h2><p style="margin:0;opacity:.88">${t('reportSub')}</p></div>
+ <form class="report-form" id="reportForm">
+ <label>${t('category')}</label><select id="reportCategory" required>${categories.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
+ <label>${t('subject')}</label><input id="reportSubject" maxlength="120" required placeholder="e.g. Reminder is not showing">
+ <label>${t('details')}</label><textarea id="reportDetails" maxlength="4000" required placeholder="Please explain what happened, and what you expected to happen."></textarea>
+ <label>${t('contact')}</label><input id="reportContact" type="email" maxlength="160" value="${esc(me.email||'')}" placeholder="name@example.com">
+ <button class="full" type="submit">${t('sendReport')} ↗</button>
+ <p class="report-note">${t('reportHint')}</p>
+ </form>
+ <div class="card"><b>🔒 Privacy</b><p class="report-note">Do not include passwords, OTPs, UPI PINs, or other confidential information in your report.</p></div>`;
+ $('#reportForm').onsubmit=e=>{
+  e.preventDefault();
+  const category=$('#reportCategory').selectedOptions[0].textContent;
+  const subject=$('#reportSubject').value.trim(),details=$('#reportDetails').value.trim(),contact=$('#reportContact').value.trim();
+  if(!subject||!details)return toast('Please complete the subject and description.');
+  const body=['Bill Buddy user report','', 'Category: '+category,'Subject: '+subject,'User: '+(me.name||'')+' ('+(me.email||'')+')','Contact: '+(contact||'Not provided'),'Submitted: '+new Date().toLocaleString(),'','Description:',details].join('\\n');
+  const url='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent('official.billbuddy@gmail.com')+'&su='+encodeURIComponent('[Bill Buddy Report] '+subject)+'&body='+encodeURIComponent(body);
+  window.open(url,'_blank','noopener');
+  toast('Gmail compose opened. Please review and send your report.');
+ };
+}
 /* ---------- DOWNLOAD ---------- */
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
 const GP='<svg width="30" height="30" viewBox="0 0 24 24"><path fill="#00a0ff" d="M3.600 1.600 13.400 11.500 3.600 21.400A1.700 1.700 0 0 1 3 20.100V2.900c0-.5.200-1 .600-1.300z"/><path fill="#00e676" d="M13.400 11.500 16.800 8.100 5.200 1.500a1.500 1.500 0 0 0-1.400.100z"/><path fill="#ff3d44" d="M13.400 11.500 3.800 21.400c.4.300.9.300 1.400 0l11.600-6.500z"/><path fill="#ffc400" d="m16.800 8.100-3.400 3.400 3.400 3.400 3.800-2.200c.8-.5.800-1.500 0-2z"/></svg>';
