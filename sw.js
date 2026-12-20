@@ -1,7 +1,7 @@
 /* Bill Buddy service worker: cache the app shell and same-origin static assets only.
  * Supabase/API responses, auth, config.js and version.json are never cached.
  */
-const CACHE_NAME = 'bill-buddy-shell-v1';
+const CACHE_NAME = 'bill-buddy-shell-v2';
 const SHELL = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', event => {
