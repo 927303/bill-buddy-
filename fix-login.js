@@ -111,13 +111,7 @@
           if (!r2.error) ok = true;
           else last = r2.error;
         }
-        if (!ok) {
-          var current = await sb.auth.getSession();
-          var session = current && current.data && current.data.session;
-          var sessionEmail = session && session.user && session.user.email;
-          if (session && sessionEmail && norm(sessionEmail) === norm(otpEmail))
-            ok = true;
-        }
+        /* No existing-session fallback: login succeeds only after OTP verification. */
       } catch (x) {
         last = x;
       } finally {
