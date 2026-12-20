@@ -162,10 +162,6 @@ function translateUI(root){
  for(const node of nodes){const value=node.nodeValue;if(!value||!value.trim())continue;let next=value;for(const [from,to] of pairs)next=next.split(from).join(to);if(next!==value)node.nodeValue=next}
  root.querySelectorAll('input[placeholder],textarea[placeholder],[title],[aria-label]').forEach(el=>{for(const attr of ['placeholder','title','aria-label'])if(el.hasAttribute(attr)){let v=el.getAttribute(attr);for(const [from,to] of pairs)v=v.split(from).join(to);el.setAttribute(attr,v)}});
 }
-let __bbTranslateQueued=false;
-const __bbTranslateObserver=new MutationObserver(()=>{if(lang==='en'||__bbTranslateQueued)return;__bbTranslateQueued=true;queueMicrotask(()=>{__bbTranslateQueued=false;translateUI(document.getElementById('root')||document.body);const sh=document.getElementById('sheetc');if(sh)translateUI(sh)})});
-__bbTranslateObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
-
 function setLang(l,r){lang=l;localStorage.setItem('bb_lang',l);if(me)sb.from('profiles').update({language:l}).eq('id',me.id);r&&loginView();if(!r&&me)render();translateUI(document.getElementById('root')||document.body)}function tick(){const b=$('#rs');if(!b)return;if(cd>0){b.disabled=true;b.textContent='Resend in '+cd+'s';cd--;setTimeout(tick,1000)}else{b.disabled=false;b.textContent='Resend OTP'}}
 async function sendOtp(rs){
  if(!rs){const e=$('#em').value;if(!/^[^@\s]+@gmail\.com$/i.test(e.trim())&&!/^[^@\s]+@googlemail\.com$/i.test(e.trim()))return toast('Please enter a valid Gmail address');otpEmail=norm(e);window._nm=$('#nm').value.trim();localStorage.setItem('bb_keep',$('#kp').checked?'1':'0');}
@@ -212,6 +208,7 @@ function render(){
  $('#root').innerHTML=`<header class="row sp"><div class="row"><img src="logo.png" alt=""><b>Bill Buddy</b><span class="muted">${V}</span></div><a class="muted" style="cursor:pointer" onclick="account()"><span style="display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--bt);color:var(--bt-tx);align-items:center;justify-content:center;font-weight:700;margin-right:6px">${esc((me.name||'U')[0]).toUpperCase()}</span>${esc(me.name.split(' ')[0])}</a></header><div id="app"><div id="view"></div></div><nav>${tabs.map(([k,i,l])=>`<a data-t="${k}" class="${tab===k?'on':''}"><b>${i}</b>${t(l)}</a>`).join('')}</nav>`;
  document.querySelector('nav').onclick=e=>{const a=e.target.closest('a');if(a){tab=a.dataset.t;render()}};
  const v=$('#view');({home,bills,udhar,exp,prem,refer,dl,set,admin:adminView})[tab](v);
+ translateUI($('#root'));const sh=$('#sheetc');if(sh)translateUI(sh);
 }
 function lock(){if(active())return false;toast('Your free trial has ended. Choose a plan to continue.');tab='prem';render();return true}
 /* ---------- helpers ---------- */
